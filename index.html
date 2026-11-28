@@ -1,0 +1,252 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#d63f7d">
+<title>Kaun Sabse Zyada?</title>
+<meta name="description" content="Who's most likely to…? A desi party game. Everyone points, the app hands out titles.">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;600;700;800&family=Lilita+One&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="party.css">
+<style>
+:root{--bg:#d63f7d;--accent:#5b3fd6}
+.prompt{padding:26px 20px;text-align:center;display:grid;gap:10px;flex:1;align-content:center}
+.prompt small{font-weight:800;color:var(--muted);text-transform:uppercase;letter-spacing:1px}
+.prompt .q{font-family:"Lilita One",system-ui;font-size:clamp(1.8rem,8vw,2.4rem);line-height:1.12}
+.count{font-family:"Lilita One",system-ui;font-size:9rem;line-height:1;color:#fff;-webkit-text-stroke:3px var(--ink);text-shadow:0 8px 0 var(--ink);text-align:center;animation:stamp .5s cubic-bezier(.3,1.6,.5,1)}
+.crown{align-items:center;justify-content:center;text-align:center}
+.crown .av.lg{width:120px;height:120px;font-size:4rem}
+.crown .k{font-size:3rem;line-height:1;margin-bottom:-14px;position:relative;z-index:1}
+.title-badge{font-family:"Lilita One",system-ui;font-size:1.7rem;background:var(--yellow);border:var(--b);border-radius:14px;padding:4px 16px;box-shadow:var(--sh);transform:rotate(-2deg)}
+.board li{align-items:flex-start}
+.board li .av{margin-top:2px}
+.board .n small{display:block;white-space:normal;color:var(--muted);font-weight:600;font-size:.85rem;line-height:1.25}
+</style>
+</head>
+<body>
+<main>
+
+<section id="setup">
+  <div class="logo">
+    <span class="spy">👉</span>
+    <span class="t w">KAUN SABSE</span>
+    <span class="t y">ZYADA?</span>
+    <span class="sticker">most likely to…</span>
+  </div>
+  <p class="lead">Read the prompt. Everyone points at once. Winner gets a title.</p>
+  <div class="chunk panel">
+    <div class="phead"><b>Players</b><span id="pCount"></span></div>
+    <div class="chips" id="chips"></div>
+  </div>
+  <div class="tiles">
+    <button class="tile" id="tRounds"><span class="ti">🔁</span><span class="tl">Rounds</span><span class="tv" id="vRounds"></span></button>
+    <button class="tile" data-open="dHow"><span class="ti">📜</span><span class="tl">Rules</span><span class="tv">How to play</span></button>
+  </div>
+  <p class="note" id="startNote" hidden></p>
+  <div class="spacer"></div>
+  <button class="btn hot" id="start">PLAY ▶</button>
+</section>
+
+<section id="prompt" hidden>
+  <div class="top"><span class="tag" id="roundTag"></span><button class="x" data-quit aria-label="Quit game">✕</button></div>
+  <div class="chunk prompt">
+    <small>Who's most likely to…</small>
+    <div class="q" id="q"></div>
+  </div>
+  <button class="btn hot" id="go">3… 2… 1… POINT! 👉</button>
+  <button class="btn ghost" id="skip">Skip this one</button>
+</section>
+
+<section id="count" class="drum" hidden>
+  <div class="count" id="countNum"></div>
+</section>
+
+<section id="vote" hidden>
+  <div class="top"><span class="tag">👉 Count the fingers</span><button class="x" data-quit aria-label="Quit game">✕</button></div>
+  <h2>Who got the most?</h2>
+  <p class="lead" id="voteQ"></p>
+  <div class="chunk picks" id="picks"></div>
+  <div class="spacer"></div>
+  <button class="btn hot" id="crownBtn" disabled>CROWN THEM 👑</button>
+  <button class="linkish" id="tie">It's a tie, no title this round</button>
+</section>
+
+<section id="crown" class="crown" hidden>
+  <div class="spacer"></div>
+  <span class="k">👑</span>
+  <span class="av lg" id="cAv"></span>
+  <h2 id="cName"></h2>
+  <span class="title-badge" id="cTitle"></span>
+  <p class="lead" id="cQ"></p>
+  <div class="spacer"></div>
+  <button class="btn" id="next" style="align-self:stretch"></button>
+</section>
+
+<section id="awards" hidden>
+  <div class="banner">AWARDS NIGHT 🏆</div>
+  <p class="lead" id="champ"></p>
+  <div class="chunk board"><h3>Everyone's titles</h3><ol id="board"></ol></div>
+  <div class="spacer"></div>
+  <div class="row2"><button class="btn ghost" id="toSetup">Menu</button><button class="btn" id="again">Play again</button></div>
+</section>
+
+</main>
+
+<dialog id="dHow">
+  <h3>How to play</h3>
+  <ol class="howto">
+    <li><span class="n">1</span><span>Someone reads the prompt out loud: "Who's most likely to…"</span></li>
+    <li><span class="n">2</span><span>Tap POINT. On the countdown, everyone points at a player at the same time.</span></li>
+    <li><span class="n">3</span><span>Tap the player with the most fingers on them. They win that title.</span></li>
+    <li><span class="n">4</span><span>After the last round, see who collected the most titles.</span></li>
+  </ol>
+  <button class="btn" data-close style="margin-top:14px">Got it!</button>
+</dialog>
+
+<script src="party.js"></script>
+<script>
+/*logic*/
+const PROMPTS = [
+  ["reply first in the family WhatsApp group", "WhatsApp Uncle"],
+  ["say \"5 minutes, almost there\" while still at home", "5-Minute Liar"],
+  ["try to bargain at a fixed-price mall", "Bargain Boss"],
+  ["plan a Goa trip that never happens", "Goa Plan Captain"],
+  ["cry watching a Karan Johar movie", "Emotional Atyachar"],
+  ["fall asleep at a wedding", "Shaadi Sleeper"],
+  ["eat the last piece without asking", "Last Piece Chor"],
+  ["forget their best friend's birthday", "Birthday Bhoola"],
+  ["reach the airport 4 hours early", "Airport Uncle"],
+  ["miss a train by one minute", "Late Lateef"],
+  ["post a status for every single festival", "Festival Influencer"],
+  ["start a business with their cousin", "Startup Bhai"],
+  ["lose an argument to an auto driver", "Auto Victim"],
+  ["save plastic bags inside another plastic bag", "Thaila Collector"],
+  ["order Maggi at a 5-star hotel", "Maggi Loyalist"],
+  ["dance to Nagin at a baraat", "Baraat Star"],
+  ["say \"I'll pay next time\" every time", "Next Time Wala"],
+  ["spend their whole salary in the first week", "Salary Gayab"],
+  ["know everyone's gossip before it happens", "Gossip Reporter"],
+  ["take 50 selfies to post one", "Selfie Sultan"],
+  ["send a 5-minute voice note", "Podcast Host"],
+  ["fall asleep during a movie they picked", "Movie Sleeper"],
+  ["get scolded by mom on a video call", "Mummy's Target"],
+  ["hoard extra ketchup sachets", "Sachet Saver"],
+  ["become famous on Instagram", "Future Influencer"],
+  ["get lost even with Google Maps on", "Lost Explorer"],
+  ["move abroad and never come back", "NRI in the Making"],
+  ["get married first", "Shaadi Express"],
+  ["forward fake news to the family group", "Forward King"],
+  ["cancel plans at the last minute", "Plan Cancel Pro"],
+  ["laugh at their own joke before finishing it", "Self-Laugh Champion"],
+  ["fight with customer care and win", "Complaint Commando"],
+  ["eat street food with a bad stomach", "Pani Puri Warrior"],
+  ["talk to their pet like a baby", "Pet Parent"],
+  ["binge a whole series in one night", "Binge Machine"],
+  ["reuse gift wrapping paper", "Recycle Raja"],
+  ["sneak their own snacks into a movie", "Snack Smuggler"],
+  ["end up on a reality show", "Bigg Boss Material"],
+  ["survive a zombie apocalypse", "Last One Standing"],
+  ["greet people with \"khana khaya?\"", "Khana Khaya Ambassador"],
+  ["convince everyone to order Chinese", "Manchurian Lobby"],
+  ["still be awake at 4 am", "Night Owl"],
+  ["start a diet every Monday", "Monday Dieter"],
+  ["give gyaan nobody asked for", "Gyaan Guru"],
+  ["have 100 tabs open right now", "Tab Hoarder"],
+  ["secretly watch saas-bahu serials", "Serial Fan"],
+  ["pretend to know a song's lyrics", "Lyric Faker"],
+  ["ask the sabziwala for free dhaniya", "Free Dhaniya Expert"],
+  ["become a crorepati", "Future Crorepati"],
+  ["become the group's unofficial photographer", "Photo Wala"],
+];
+function shuffle(a, rng = Math.random){ a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rng() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+// Every prompt once, recently played ones last.
+function deck(recent = [], rng = Math.random){
+  return [...shuffle(PROMPTS.filter(p => !recent.includes(p[0])), rng), ...shuffle(PROMPTS.filter(p => recent.includes(p[0])), rng)];
+}
+// Most titles first; ties keep seating order.
+function ranking(players, wins){
+  return players.map((n, i) => ({ i, n, t: wins[i] || [] })).sort((a, b) => b.t.length - a.t.length || a.i - b.i);
+}
+/*/logic*/
+
+const ROUNDS = [10, 15, 20, 30];
+const [S, save] = store("kaun-v1", { players: ["Player 1","Player 2","Player 3","Player 4"], rounds: 10, recent: [] });
+
+function renderSetup(){
+  playerChips($("#chips"), S.players, renderSetup);
+  $("#pCount").textContent = `${S.players.length} playing`;
+  $("#vRounds").textContent = S.rounds;
+  const problem = S.players.length < 3 ? "Add at least 3 players." : "";
+  $("#start").disabled = !!problem; $("#startNote").hidden = !problem; $("#startNote").textContent = problem;
+  save();
+}
+$("#tRounds").onclick = () => { S.rounds = ROUNDS[(ROUNDS.indexOf(S.rounds) + 1) % ROUNDS.length]; renderSetup(); };
+
+let G, getPick, countT;
+function startGame(){
+  G = { deck: deck(S.recent), at: 0, round: 1, wins: {} };
+  keepAwake(true); showPrompt();
+}
+const cur = () => G.deck[G.at];
+function showPrompt(){
+  if (G.at >= G.deck.length) return showAwards();
+  $("#roundTag").textContent = `Round ${G.round} of ${S.rounds}`;
+  $("#q").textContent = cur()[0] + "?";
+  S.recent = [cur()[0], ...S.recent.filter(q => q !== cur()[0])].slice(0, 40); save();
+  show("prompt");
+}
+$("#skip").onclick = () => { G.at++; showPrompt(); };
+$("#go").onclick = () => {
+  const steps = ["3", "2", "1", "POINT!"]; let k = 0;
+  const tick = () => {
+    if (k === steps.length) return showVote();
+    const n = $("#countNum"); n.textContent = steps[k]; n.style.animation = "none"; n.offsetWidth; n.style.animation = "";
+    buzz(k === 3 ? 200 : 40); k++; countT = setTimeout(tick, k === 4 ? 1100 : 800);
+  };
+  show("count"); tick();
+};
+function showVote(){
+  $("#voteQ").textContent = `Most likely to ${cur()[0]}`;
+  $("#crownBtn").disabled = true;
+  getPick = pickGrid($("#picks"), S.players, S.players.map((_, i) => i), { onPick: () => $("#crownBtn").disabled = false });
+  show("vote");
+}
+function nextRound(){ G.at++; G.round++; G.round > S.rounds ? showAwards() : showPrompt(); }
+$("#tie").onclick = nextRound;
+$("#crownBtn").onclick = () => {
+  const i = getPick(), [q, title] = cur();
+  (G.wins[i] ||= []).push(title);
+  paintAv($("#cAv"), i);
+  $("#cName").textContent = S.players[i];
+  $("#cTitle").textContent = title;
+  $("#cQ").textContent = `Most likely to ${q}`;
+  $("#next").textContent = G.round >= S.rounds ? "SEE THE AWARDS 🏆" : "NEXT PROMPT ➜";
+  show("crown"); confetti(); buzz([60, 40, 60]);
+};
+$("#next").onclick = nextRound;
+
+function showAwards(){
+  const rows = ranking(S.players, G.wins), top = rows[0];
+  $("#champ").textContent = top.t.length
+    ? `${top.n} is the Sabse Zyada Legend with ${top.t.length} title${top.t.length > 1 ? "s" : ""}!`
+    : "No titles handed out this time.";
+  $("#board").replaceChildren(...rows.map((r, k) => {
+    const li = el("li"), n = el("span", "n", (k === 0 && r.t.length ? "👑 " : "") + r.n);
+    if (r.t.length) n.append(el("small", null, r.t.join(" · ")));
+    li.append(avatar(r.i, "sm"), n, el("span", "p", r.t.length)); return li;
+  }));
+  show("awards"); if (top.t.length) confetti();
+  keepAwake(false);
+}
+function quit(){ clearTimeout(countT); keepAwake(false); renderSetup(); show("setup"); }
+onQuit(quit);
+$("#toSetup").onclick = quit;
+$("#again").onclick = startGame;
+$("#start").onclick = startGame;
+renderSetup();
+</script>
+</body>
+</html>
